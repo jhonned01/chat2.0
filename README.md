@@ -1,16 +1,22 @@
-# App de Mensajes
+# Tertulia
 
-App de Mensajes integrada con Firebase y React para aprender con Next.js SSR
-https://chat2-two.vercel.app/
+Chat en tiempo real: mensajes al instante, aviso de lectura, "escribiendo…", reacciones y enlace de invitación.
+Tiene una demo que se usa sin cuenta (`/demo`): personajes que responden, sin guardar nada.
 
-## Como funciona ?
+Hecho por [John Delgado](https://jhonned01.dev). Es la versión 2 de un proyecto de 2021, rehecha desde cero.
 
-Requiere node.js 14.16.0 o superior
+## Tecnología
 
-- `npm install o yarn install` para instalar las dependencias.
-- `npm run dev o yarn dev` para el entorno de desarrollo
-- `npm run build && npm start o yarn build && yarn start` para el entorno de producción.
+- Next.js 16, React 19, TypeScript y Tailwind CSS 4
+- Firebase: entrada con Google y Cloud Firestore en tiempo real (se descarga solo al entrar)
+- `firestore.rules`: solo los dos miembros leen una charla; nadie escribe en nombre de otro; los correos no se guardan (se busca por su huella SHA-256)
 
-## Licencia
+## Correr en local
 
-MIT
+```bash
+npm install
+npm run emulador                          # Firebase local (necesita Java)
+NEXT_PUBLIC_EMULADOR=1 npm run dev        # la app contra el emulador
+npm run probar-reglas                     # pruebas de seguridad
+npm run publicar-reglas                   # sube firestore.rules
+```

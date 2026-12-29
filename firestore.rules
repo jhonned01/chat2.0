@@ -1,0 +1,80 @@
+rules_version = '2';
+
+// Todo lo que no aparece aquí queda cerrado.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function yo() { return request.auth.uid; }
+    function conSesion() { return request.auth != null; }
+
+    // Perfil público mínimo: nombre y foto. Se abre por id, nunca en lista.
+    match /usuarios/{uid} {
+      allow get: if conSesion();
+      allow create, update: if conSesion() && yo() == uid
+        && request.resource.data.keys().hasOnly(['nombre', 'foto'])
+        && request.resource.data.keys().hasAll(['nombre', 'foto'])
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0 && request.resource.data.nombre.size() <= 60
+        && request.resource.data.foto is string && request.resource.data.foto.size() <= 600;
+    }
+
+    // Encontrar a alguien por su correo exacto sin guardar ni mostrar correos: el id es su SHA-256.
+    match /directorio/{huella} {
+      allow get: if conSesion();
+      allow create, update: if conSesion() && request.auth.token.email_verified == true
+        && huella == hashing.sha256(request.auth.token.email.lower()).toHexString().lower()
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == yo();
+    }
+
+    match /charlas/{id} {
+      function miembro() { return conSesion() && yo() in resource.data.miembros; }
+      function soloLoMio(campo) {
+        return request.resource.data[campo].diff(resource.data[campo]).affectedKeys().hasOnly([yo()])
+          && (!(yo() in request.resource.data[campo])
+            || request.resource.data[campo][yo()] == resource.data[campo].get(yo(), null)
+            || request.resource.data[campo][yo()] == request.time);
+      }
+      function ultimoValido() {
+        let u = request.resource.data.ultimo;
+        return u == resource.data.ultimo
+          || (u.keys().hasOnly(['texto', 'de', 'en']) && u.de == yo() && u.en == request.time
+            && u.texto is string && u.texto.size() <= 140);
+      }
+
+      allow read: if miembro();
+      allow create: if conSesion()
+        && request.resource.data.keys().hasOnly(['miembros', 'ultimo', 'leido', 'escribiendo', 'creada'])
+        && request.resource.data.miembros is list && request.resource.data.miembros.size() == 2
+        && yo() in request.resource.data.miembros
+        && request.resource.data.miembros[0] < request.resource.data.miembros[1]
+        && id == request.resource.data.miembros[0] + '_' + request.resource.data.miembros[1]
+        && exists(/databases/$(database)/documents/usuarios/$(request.resource.data.miembros[0]))
+        && exists(/databases/$(database)/documents/usuarios/$(request.resource.data.miembros[1]))
+        && request.resource.data.ultimo == null
+        && request.resource.data.leido == {} && request.resource.data.escribiendo == {}
+        && request.resource.data.creada == request.time;
+      allow update: if miembro()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultimo', 'leido', 'escribiendo'])
+        && soloLoMio('leido') && soloLoMio('escribiendo') && ultimoValido();
+
+      match /mensajes/{mid} {
+        function enCharla() {
+          return conSesion() && yo() in get(/databases/$(database)/documents/charlas/$(id)).data.miembros;
+        }
+        allow read: if enCharla();
+        allow create: if enCharla()
+          && request.resource.data.keys().hasOnly(['de', 'texto', 'en', 'reacciones'])
+          && request.resource.data.de == yo() && request.resource.data.en == request.time
+          && request.resource.data.reacciones == {}
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 2000;
+        // Lo único que cambia en un mensaje enviado es la reacción propia.
+        allow update: if enCharla()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reacciones'])
+          && request.resource.data.reacciones.diff(resource.data.reacciones).affectedKeys().hasOnly([yo()])
+          && request.resource.data.reacciones.get(yo(), '❤️') in ['❤️', '😂', '👍', '😮', '🙏'];
+        allow delete: if enCharla() && resource.data.de == yo();
+      }
+    }
+  }
+}

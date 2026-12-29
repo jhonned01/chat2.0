@@ -1,24 +1,34 @@
 {
-  "name": "chat2",
-  "version": "0.1.0",
+  "name": "tertulia",
+  "version": "2.0.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "lint": "eslint",
+    "emulador": "firebase emulators:start --only auth,firestore --project demo-tertulia",
+    "probar-reglas": "firebase emulators:exec --only firestore --project demo-tertulia \"node --test pruebas/reglas.test.mjs\"",
+    "publicar-reglas": "firebase deploy --only firestore:rules --project whatsapp2-de6f4"
   },
   "dependencies": {
-    "@material-ui/core": "4.11.3",
-    "@material-ui/icons": "4.11.2",
-    "better-react-spinkit": "2.0.4",
-    "email-validator": "2.0.4",
-    "firebase": "8.4.1",
-    "moment": "2.29.1",
-    "next": "10.1.3",
-    "react": "17.0.2",
-    "react-dom": "17.0.2",
-    "react-firebase-hooks": "3.0.3",
-    "styled-components": "5.2.3",
-    "timeago-react": "3.0.2"
+    "firebase": "^13.5.1",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "@tailwindcss/turbopack": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
   }
 }
